@@ -248,6 +248,22 @@ td{padding:9px 7px;vertical-align:middle}
 .led-st{font-size:.66rem;font-weight:700;border-radius:10px;padding:2px 7px;white-space:nowrap}
 .led-ontime{background:#e8f5e9;color:#2d6a4f}.led-late{background:#fff8e1;color:#b7791f}
 .led-missed{background:#fdecea;color:#c62828}.led-overdue{background:#fff0eb;color:#e07b39}.led-open{background:#eef2ff;color:#4a5fc1}
+
+/* STARS - celebration styling */
+.spc.star{position:relative;overflow:hidden;border:0;border-radius:16px;padding:14px 14px 10px;color:#fff;background:radial-gradient(circle at 15% 0%,#2f9e6a 0%,#1b6b45 45%,#0f3d29 100%);box-shadow:0 0 0 2.5px #f9c846,0 6px 18px rgba(15,61,41,.45)}
+.spc.star::before,.spc.star::after{content:"\2726  \2727  \2726  \2727  \2726  \2727";position:absolute;left:0;right:0;font-size:.8rem;color:rgba(249,200,70,.55);letter-spacing:14px;white-space:nowrap;pointer-events:none;animation:stSpark 3.2s ease-in-out infinite}
+.spc.star::before{top:3px}.spc.star::after{bottom:2px;animation-delay:1.6s}
+@keyframes stSpark{0%,100%{opacity:.25;transform:translateX(-6px)}50%{opacity:1;transform:translateX(6px)}}
+.spc.star h4{color:#ffe08a;font-size:.95rem;text-align:center;letter-spacing:.8px;text-shadow:0 2px 6px rgba(0,0,0,.35);margin:6px 0 2px;position:relative}
+.spc.star .sub{color:#d8f3e3;text-align:center;font-size:.72rem;margin-bottom:8px;position:relative}
+.spc.star .sp-row{position:relative;border:0;background:linear-gradient(135deg,rgba(255,255,255,.17),rgba(255,255,255,.07));border:1px solid rgba(249,200,70,.55);border-radius:12px;padding:9px 11px;margin-bottom:7px;gap:10px;justify-content:flex-start}
+.spc.star .sp-ic{flex:0 0 38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.25rem;background:radial-gradient(circle at 30% 25%,#fff3b0,#f9c846 55%,#d99a0b);box-shadow:0 2px 6px rgba(0,0,0,.35);animation:stPop 2.4s ease-in-out infinite}
+@keyframes stPop{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.12) rotate(-6deg)}}
+.spc.star .sp-tx{flex:1;min-width:0}
+.spc.star .sp-tx .n{display:block;color:#fff;font-size:.95rem;font-weight:800;animation:none;text-shadow:0 1px 4px rgba(0,0,0,.35)}
+.spc.star .sp-tx .m{display:block;text-align:left;color:#ffe9a8;font-size:.7rem;margin-top:1px}
+.spc.star .sp-tx .ap{display:block;color:#c9efd9;font-size:.66rem;font-style:italic;margin-top:2px}
+.spc.star .sp-foot{text-align:center;color:#ffe08a;font-size:.74rem;font-weight:700;padding:4px 0 8px;position:relative}
 </style>
 </head>
 <body>
@@ -852,8 +868,9 @@ function spotlight(){
   return{stars:pick3(stars),lates:pick3(lates),n:st.length?st[0].tot:0};
 }
 function spotShareText(sp){
-  var t='\uD83C\uDF1F *Stars of the week* \u2014 always there on time:\n';
-  sp.stars.forEach(function(x){t+='\u2B50 '+x.m.display_name+' \u2014 on time '+x.on+'/'+x.tot+(x.streak>=3?' \uD83D\uDD25'+x.streak:'')+'\n';});
+  var t='\uD83C\uDFC6 *STARS OF THE WEEK* \uD83C\uDFC6\nMashaAllah! A big thank you to our most consistent members \u2014 always on time:\n\n';
+  sp.stars.forEach(function(x,i){t+=(i===0?'\uD83D\uDC51 ':'\u2B50 ')+'*'+x.m.display_name+'* \u2014 on time '+x.on+' of '+x.tot+(x.streak>=3?' \uD83D\uDD25'+x.streak+' in a row':'')+'\n';});
+  t+='\nMay Allah reward you and accept your Quran. JazakAllah Khair for being the backbone of our khatam \uD83E\uDD32\uD83C\uDF39\n';
   if(sp.lates.length){
     t+='\n\u23F0 *Please try to be earlier* \u2014 these siparas keep finishing after the deadline:\n';
     sp.lates.forEach(function(x){t+='\u2022 '+x.m.display_name+' \u2014 late '+x.late+' of last '+x.tot+'\n';});
@@ -870,10 +887,13 @@ function renderSpot(){
   var w=document.getElementById('spot-wrap');if(!w||!mb.length||!allComps.length)return;
   var sp=spotlight();lastSpot=sp;
   var medals=['\u2B50','\u2B50','\u2B50'];
-  var h='<div class="spc star"><h4>\uD83C\uDF1F Stars of the week</h4><div class="sub">Consistently on time \u2014 last '+sp.n+' khatams. JazakAllah Khair!</div>';
+  var appr=['MashaAllah! Always there on time \uD83D\uDC9A','JazakAllah Khair \u2014 a true example for us all','Barakallahu feek \u2014 may Allah reward you abundantly','MashaAllah \u2014 your dedication is a blessing to the group','May Allah accept your Quran and raise your rank \uD83E\uDD32'];
+  var h='<div class="spc star"><h4>\uD83C\uDFC6 Stars of the week \uD83C\uDFC6</h4><div class="sub">Our most consistent members \u2014 on time, week after week (last '+sp.n+' khatams)</div>';
   h+=sp.stars.length?sp.stars.map(function(x,i){
-    return '<div class="sp-row"><span class="n">'+medals[i]+' '+x.m.display_name+'</span><span class="m">On time '+x.on+'/'+x.tot+(x.streak>=3?'<br>\uD83D\uDD25 '+x.streak+' in a row':'')+'</span></div>';
-  }).join(''):'<div class="sp-row"><span class="m">Builds up as the weeks go by</span></div>';
+    return '<div class="sp-row"><div class="sp-ic">'+(i===0?'\uD83D\uDC51':'\u2B50')+'</div><div class="sp-tx"><span class="n">'+x.m.display_name+'</span>'
+      +'<span class="m">On time '+x.on+' of '+x.tot+(x.streak>=3?' \u00B7 \uD83D\uDD25 '+x.streak+' in a row':'')+'</span>'
+      +'<span class="ap">'+appr[(i+weekSeed())%appr.length]+'</span></div></div>';
+  }).join('')+'<div class="sp-foot">\uD83C\uDF39 Thank you for keeping our khatam alive \u2014 JazakAllah Khair \uD83C\uDF39</div>':'<div class="sp-row"><span class="m">Builds up as the weeks go by</span></div>';
   h+='</div><div class="spc late"><h4>\u23F0 Regularly late</h4><div class="sub">Last '+sp.n+' khatams \u2014 let\u2019s start earlier this week, insha\u2019Allah</div>';
   h+=sp.lates.length?sp.lates.map(function(x){
     return '<div class="sp-row"><span class="n">'+x.m.display_name+'</span><span class="m">Late '+x.late+' of '+x.tot+'<br>avg +'+x.avgLate.toFixed(1)+' days</span></div>';
