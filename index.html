@@ -778,8 +778,11 @@ function ldnOffset(t){
 }
 /* A missed week is recorded here. Khatams AFTER the missed one get their deadlines pushed back a week, so the group is not late for every khatam from then on. */
 var MISSED_KHATAMS=[410];
-function dueOf(k){var shift=MISSED_KHATAMS.filter(function(m){return k>m;}).length;
+function baseDue(k){var shift=MISSED_KHATAMS.filter(function(m){return k>m;}).length;
   var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START+shift)*7,22,0,0);return new Date(t-ldnOffset(t));}
+/* A missed khatam can be given a new (revised) deadline: lateness is judged against it, but the original due date is still what counts towards 'behind schedule'. */
+var REVISED_DUE={410:[2026,11,23,23,59,59]};/* Khatam 410: now due Wed 23 Dec 2026, 11:59pm */
+function dueOf(k){var v=REVISED_DUE[k];if(!v)return baseDue(k);var t=Date.UTC(v[0],v[1],v[2],v[3],v[4],v[5]);return new Date(t-ldnOffset(t));}
 function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
 function schedule(){
   var now=new Date(),by={},rows=[],passed=0,doneCnt=0,missed=0,overdue=[];
@@ -790,15 +793,15 @@ function schedule(){
   });
   for(var k=KH_START;k<=kh;k++){
     var due=dueOf(k),b=by[k],full=!!(b&&mb.length&&b.n>=mb.length),st,late=null;
-    if(due<=now)passed++;
+    if(baseDue(k)<=now)passed++;
     if(full){
       doneCnt++;
       late=b.last?(b.last-due.getTime())/864e5:0;
       st=MISSED_KHATAMS.indexOf(k)>=0?'missed':late<=0?'ontime':late<=7?'late':'missed';
     }else{
       var over=(now-due)/864e5;
-      st=over>0?'missed':'open';
-      if(over>0)overdue.push(k);
+      st=(over>0||MISSED_KHATAMS.indexOf(k)>=0)?'missed':'open';
+      if(st==='missed')overdue.push(k);
     }
     if(st==='missed')missed++;
     rows.push({k:k,due:due,doneAt:full&&b.last?new Date(b.last):null,late:late,st:st});
@@ -809,7 +812,7 @@ function renderSchedule(){
   var w=document.getElementById('sched-wrap');if(!w||!mb.length)return;
   var S=schedule(),h,STK='<div class="sch-st"><b>\uD83D\uDCCB</b>Full<br>record \u203A</div>';
   if(S.behind>0){
-    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+' overdue'+(S.overdue.length===1?' \u2014 due '+dueText(dueOf(S.overdue[0])):''):'';
+    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+(S.overdue.length===1?' still to finish \u2014 new deadline '+dueText(dueOf(S.overdue[0])):' still to finish'):'';
     h='<div class="sch behind" onclick="showTab(\'history\')"><div class="t">\u26A0\uFE0F '+S.behind+' khatam'+(S.behind>1?'s':'')+' behind schedule</div>'
       +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+'</div>'+STK+'</div>';
   }else{
