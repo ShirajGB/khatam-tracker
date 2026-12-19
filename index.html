@@ -223,6 +223,27 @@ td{padding:9px 7px;vertical-align:middle}
 .mw-dots span{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.55)}
 .mw-dots span.on{background:var(--acc);border-color:#fff;transform:scale(1.35);box-shadow:0 0 10px var(--acc)}
 .mw-dots span.mil{outline:2px solid var(--acc);outline-offset:2px}
+
+/* SCHEDULE + SPOTLIGHT */
+.sch{border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.sch.behind{background:linear-gradient(135deg,#b45309,#e07b39)}
+.sch.ok{background:linear-gradient(135deg,#1b6b45,#2d8a5e)}
+.sch .t{font-weight:800;font-size:.95rem}
+.sch .s{font-size:.72rem;opacity:.93;margin-top:3px;line-height:1.45}
+.spc{background:#fff;border-radius:12px;padding:11px 13px 6px;margin-bottom:9px;border-left:5px solid #ccc;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.spc.star{border-color:#f9a825;background:linear-gradient(135deg,#fff8d6,#fff 70%)}
+.spc.late{border-color:#e07b39;background:linear-gradient(135deg,#ffeadb,#fff 70%)}
+.spc h4{font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#444;margin-bottom:3px}
+.spc .sub{font-size:.64rem;color:#888;margin-bottom:4px}
+.sp-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(0,0,0,.07);font-size:.86rem}
+.sp-row .n{font-weight:700;color:#1b4332}
+.sp-row .m{font-size:.67rem;color:#777;text-align:right;line-height:1.35}
+.spc.star .n{animation:spShine 2.6s ease-in-out infinite}
+@keyframes spShine{0%,100%{text-shadow:none}50%{text-shadow:0 0 8px rgba(249,168,37,.7)}}
+.sp-share{display:block;width:100%;border:0;border-radius:10px;padding:10px;margin-bottom:10px;background:#25d366;color:#fff;font-weight:700;font-size:.82rem;cursor:pointer}
+.led-st{font-size:.66rem;font-weight:700;border-radius:10px;padding:2px 7px;white-space:nowrap}
+.led-ontime{background:#e8f5e9;color:#2d6a4f}.led-late{background:#fff8e1;color:#b7791f}
+.led-missed{background:#fdecea;color:#c62828}.led-overdue{background:#fff0eb;color:#e07b39}.led-open{background:#eef2ff;color:#4a5fc1}
 </style>
 </head>
 <body>
@@ -295,6 +316,8 @@ td{padding:9px 7px;vertical-align:middle}
 <div class="feed" id="feed"><div class="feed-dot"></div><div id="feed-text"></div></div>
 
 <div class="panel on" id="p-week">
+  <div id="sched-wrap"></div>
+  <div id="spot-wrap"></div>
   <table>
     <thead><tr><th class="c">#</th><th>Name</th><th class="c">Sipara</th><th class="c">Done</th></tr></thead>
     <tbody id="tb-week"><tr><td colspan="4"><div class="ld-msg">Loading...</div></td></tr></tbody>
@@ -320,14 +343,24 @@ td{padding:9px 7px;vertical-align:middle}
     <div class="stat-card"><div class="sv" id="sh-avg">-</div><div class="sl">Avg completion</div></div>
     <div class="stat-card"><div class="sv" id="sh-streak">-</div><div class="sl">Best streak</div></div>
   </div>
+  <div class="sec">Schedule tracker (since 23 Aug 2026)</div>
+  <div class="stat-grid">
+    <div class="stat-card"><div class="sv" id="sc-done">-</div><div class="sl">Khatams completed</div></div>
+    <div class="stat-card"><div class="sv" id="sc-behind">-</div><div class="sl">Behind schedule</div></div>
+    <div class="stat-card"><div class="sv" id="sc-missed">-</div><div class="sl">Missed weeks</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Khatam</th><th class="c">Due (Wed)</th><th class="c">Result</th></tr></thead>
+    <tbody id="tb-ledger"></tbody>
+  </table>
   <div class="sec">Recent khatams</div>
   <table>
     <thead><tr><th>Khatam</th><th class="c">Completed</th><th class="c">Rate</th></tr></thead>
     <tbody id="tb-hist"><tr><td colspan="3"><div class="ld-msg">Loading...</div></td></tr></tbody>
   </table>
-  <div class="sec">Member leaderboard</div>
+  <div class="sec">Member leaderboard (on-time record)</div>
   <table>
-    <thead><tr><th>Name</th><th class="c">Streak &#128293;</th><th class="c">Rate</th></tr></thead>
+    <thead><tr><th>Name</th><th class="c">On-time streak &#128293;</th><th class="c">On time</th></tr></thead>
     <tbody id="tb-members"><tr><td colspan="3"><div class="ld-msg">Loading...</div></td></tr></tbody>
   </table>
 </div>
@@ -716,9 +749,136 @@ window.showTab=function(tab){
   if(tab==='admin')renderAdmin();
 };
 
+/* SCHEDULE TRACKING (every khatam since the app began) */
+var KH_START=394,FIRST_DUE=[2026,7,26];/* khatam 394 was due Wed 26 Aug 2026; one khatam is due every Wednesday 23:59 after that */
+function ldnOffset(t){
+  var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'})
+    .formatToParts(new Date(t)).forEach(function(x){o[x.type]=+x.value;});
+  return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-t;
+}
+function dueOf(k){var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START)*7,23,59,59);return new Date(t-ldnOffset(t));}
+function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
+function schedule(){
+  var now=new Date(),by={},rows=[],passed=0,doneCnt=0,missed=0,overdue=[];
+  allComps.forEach(function(c){
+    if(!c.completed||c.khatam_number<KH_START)return;
+    var b=by[c.khatam_number]||(by[c.khatam_number]={n:0,last:0});
+    b.n++;var t=c.completed_at?new Date(c.completed_at).getTime():0;if(t>b.last)b.last=t;
+  });
+  for(var k=KH_START;k<=kh;k++){
+    var due=dueOf(k),b=by[k],full=!!(b&&mb.length&&b.n>=mb.length),st,late=null;
+    if(due<=now)passed++;
+    if(full){
+      doneCnt++;
+      late=b.last?(b.last-due.getTime())/864e5:0;
+      st=late<=0?'ontime':late<=7?'late':'missed';
+    }else{
+      var over=(now-due)/864e5;
+      st=over>7?'missed':over>0?'overdue':'open';
+      if(over>0)overdue.push(k);
+    }
+    if(st==='missed')missed++;
+    rows.push({k:k,due:due,doneAt:full&&b.last?new Date(b.last):null,late:late,st:st});
+  }
+  return{rows:rows,passed:passed,done:doneCnt,behind:Math.max(0,passed-doneCnt),missed:missed,overdue:overdue};
+}
+function renderSchedule(){
+  var w=document.getElementById('sched-wrap');if(!w||!mb.length)return;
+  var S=schedule(),h;
+  if(S.behind>0){
+    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+' overdue'+(S.overdue.length===1?' \u2014 due '+dueText(dueOf(S.overdue[0])):''):'';
+    h='<div class="sch behind" onclick="showTab(\'history\')"><div class="t">\u26A0\uFE0F '+S.behind+' khatam'+(S.behind>1?'s':'')+' behind schedule</div>'
+      +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+' \u00B7 tap for the full record</div></div>';
+  }else{
+    h='<div class="sch ok" onclick="showTab(\'history\')"><div class="t">\u2705 On schedule</div>'
+      +'<div class="s">'+S.done+' khatams completed, '+S.passed+' due since 23 Aug. Missed weeks so far: '+S.missed+' \u00B7 tap for the full record</div></div>';
+  }
+  w.innerHTML=h;
+}
+function ledgerRowHtml(r){
+  var lab={ontime:'\u2713 On time',late:'\u23F1 +'+(r.late===null?'':r.late.toFixed(1))+'d late',missed:'\u2717 Missed week'+(r.late===null?'':' (+'+r.late.toFixed(1)+'d)'),overdue:'\u26A0 Overdue',open:'In progress'}[r.st];
+  return '<tr><td style="font-weight:600;color:#1b4332">#'+r.k+'</td><td class="c" style="font-size:.76rem;color:#555">'+dueText(r.due)+'</td>'
+    +'<td class="c"><span class="led-st led-'+r.st+'">'+lab+'</span></td></tr>';
+}
+function renderLedger(){
+  var tb=document.getElementById('tb-ledger');if(!tb)return;
+  var S=schedule();
+  document.getElementById('sc-done').textContent=S.done;
+  var b=document.getElementById('sc-behind');b.textContent=S.behind;b.style.color=S.behind?'#e07b39':'#2d8a5e';
+  var m=document.getElementById('sc-missed');m.textContent=S.missed;m.style.color=S.missed?'#c62828':'#2d8a5e';
+  tb.innerHTML=S.rows.slice().reverse().map(ledgerRowHtml).join('');
+}
+
+/* ON-TIME RECORD PER MEMBER + WEEKLY SPOTLIGHT */
+function lastPastK(){/* last khatam that is settled: finished by everyone, or a full week past its deadline */
+  var now=new Date(),k=KH_START-1,cnt={};
+  allComps.forEach(function(c){if(c.completed)cnt[c.khatam_number]=(cnt[c.khatam_number]||0)+1;});
+  for(var i=KH_START;i<=kh;i++){var d=dueOf(i);if(d<=now&&((cnt[i]||0)>=mb.length||now-d>7*864e5))k=i;}
+  return k;
+}
+function memberStats(n){
+  var now=new Date(),last=lastPastK(),from=n?Math.max(KH_START,last-n+1):KH_START,idx={};
+  allComps.forEach(function(c){if(c.completed)idx[c.member_id+'_'+c.khatam_number]=c;});
+  return mb.map(function(m){
+    var tot=0,on=0,lateSum=0,lateN=0,streak=0,run=true;
+    for(var k=last;k>=from;k--){
+      var c=idx[m.id+'_'+k],due=dueOf(k),lateD;
+      if(c){lateD=c.completed_at?(new Date(c.completed_at)-due)/864e5:0;}else lateD=(now-due)/864e5;
+      tot++;
+      if(lateD<=0){on++;if(run)streak++;}else{run=false;lateSum+=lateD;lateN++;}
+    }
+    return{m:m,tot:tot,on:on,late:tot-on,avgLate:lateN?lateSum/lateN:0,streak:streak};
+  });
+}
+function seedRand(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function weekSeed(){return Math.floor((Date.now()-Date.UTC(2026,7,18))/(7*864e5));}
+function pick3(list){
+  var pool=list.slice(0,5),r=seedRand(weekSeed()*7919+list.length);
+  for(var i=pool.length-1;i>0;i--){var j=Math.floor(r()*(i+1)),t=pool[i];pool[i]=pool[j];pool[j]=t;}
+  return pool.slice(0,3);
+}
+var SPOT_WINDOW=8;
+function spotlight(){
+  var st=memberStats(SPOT_WINDOW).filter(function(x){return x.tot>=3;});
+  var stars=st.filter(function(x){return x.on/x.tot>=0.75;}).sort(function(a,b){return b.on-a.on||b.streak-a.streak||a.avgLate-b.avgLate;});
+  var lates=st.filter(function(x){return x.on/x.tot<=0.5;}).sort(function(a,b){return a.on-b.on||b.avgLate-a.avgLate;});
+  return{stars:pick3(stars),lates:pick3(lates),n:st.length?st[0].tot:0};
+}
+function spotShareText(sp){
+  var t='\uD83C\uDF1F *Stars of the week* \u2014 always there on time:\n';
+  sp.stars.forEach(function(x){t+='\u2B50 '+x.m.display_name+' \u2014 on time '+x.on+'/'+x.tot+(x.streak>=3?' \uD83D\uDD25'+x.streak:'')+'\n';});
+  if(sp.lates.length){
+    t+='\n\u23F0 *Please try to be earlier* \u2014 these siparas keep finishing after the deadline:\n';
+    sp.lates.forEach(function(x){t+='\u2022 '+x.m.display_name+' \u2014 late '+x.late+' of last '+x.tot+'\n';});
+  }
+  t+='\nDeadline is every Wednesday 11:59pm insha\u2019Allah. JazakAllah Khair \uD83D\uDC9A\n\nSallu alal Habib \uD83C\uDF39\nSallallahu Alayhi Wassalam \uD83C\uDF19';
+  return t;
+}
+var lastSpot=null;
+window.shareSpot=function(){
+  if(!lastSpot)return;
+  window.open('https://wa.me/?text='+encodeURIComponent(spotShareText(lastSpot)),'_blank');
+};
+function renderSpot(){
+  var w=document.getElementById('spot-wrap');if(!w||!mb.length||!allComps.length)return;
+  var sp=spotlight();lastSpot=sp;
+  var medals=['\u2B50','\u2B50','\u2B50'];
+  var h='<div class="spc star"><h4>\uD83C\uDF1F Stars of the week</h4><div class="sub">Consistently on time \u2014 last '+sp.n+' khatams. JazakAllah Khair!</div>';
+  h+=sp.stars.length?sp.stars.map(function(x,i){
+    return '<div class="sp-row"><span class="n">'+medals[i]+' '+x.m.display_name+'</span><span class="m">On time '+x.on+'/'+x.tot+(x.streak>=3?'<br>\uD83D\uDD25 '+x.streak+' in a row':'')+'</span></div>';
+  }).join(''):'<div class="sp-row"><span class="m">Builds up as the weeks go by</span></div>';
+  h+='</div><div class="spc late"><h4>\u23F0 Regularly late</h4><div class="sub">Last '+sp.n+' khatams \u2014 let\u2019s start earlier this week, insha\u2019Allah</div>';
+  h+=sp.lates.length?sp.lates.map(function(x){
+    return '<div class="sp-row"><span class="n">'+x.m.display_name+'</span><span class="m">Late '+x.late+' of '+x.tot+'<br>avg +'+x.avgLate.toFixed(1)+' days</span></div>';
+  }).join(''):'<div class="sp-row"><span class="m">\uD83C\uDF89 Nobody regularly late \u2014 MashaAllah!</span></div>';
+  h+='</div><button class="sp-share" onclick="shareSpot()">Share this week\u2019s stars on WhatsApp</button>';
+  w.innerHTML=h;
+}
+
 /* WEEK TAB */
 function renderWeek(){
   updateHeader();
+  renderSchedule();renderSpot();
   var tb=document.getElementById('tb-week');
   if(!mb.length){tb.innerHTML='<tr><td colspan="4"><div class="ld-msg">Loading...</div></td></tr>';return;}
   tb.innerHTML='';
@@ -941,6 +1101,7 @@ function renderHistory(){
     var kList=Object.keys(byK).map(Number).sort(function(a,b){return b-a;}).slice(0,15);
     var avgPct=kList.length?Math.round(kList.reduce(function(s,k){return s+Math.round(100*byK[k].done/byK[k].total);},0)/kList.length):0;
     var bestStreak=0;mb.forEach(function(m){var s=getStreak(m.id);if(s>bestStreak)bestStreak=s;});
+    renderLedger();
     document.getElementById('sh-k').textContent=kList.length;
     document.getElementById('sh-avg').textContent=avgPct+'%';
     document.getElementById('sh-streak').textContent='\uD83D\uDD25'+bestStreak;
@@ -953,21 +1114,18 @@ function renderHistory(){
         +'<td class="c" style="color:#555;font-size:.82rem">'+d.done+'/'+d.total+'</td><td class="c">'+badge+'</td>';
       tbH.appendChild(tr);
     });
-    var byM={};
-    mb.forEach(function(m){byM[m.id]={name:m.display_name,total:0,done:0,streak:getStreak(m.id)};});
-    data.forEach(function(c){if(byM[c.member_id]){byM[c.member_id].total++;if(c.completed)byM[c.member_id].done++;}});
-    var mList=Object.values(byM).filter(function(m){return m.total>0;}).sort(function(a,b){
-      var pa=a.done/a.total,pb=b.done/b.total;return pb!==pa?pb-pa:b.streak!==a.streak?b.streak-a.streak:Math.random()-.5;
+    var mList=memberStats(0).filter(function(x){return x.tot>0;}).sort(function(a,b){
+      var pa=a.on/a.tot,pb=b.on/b.tot;return pb!==pa?pb-pa:b.streak!==a.streak?b.streak-a.streak:a.avgLate-b.avgLate;
     });
     tbM.innerHTML='';
-    mList.forEach(function(m,i){
-      var pct=Math.round(100*m.done/m.total);
+    mList.forEach(function(x,i){
+      var pct=Math.round(100*x.on/x.tot);
       var medal=i===0?'\uD83E\uDD47 ':i===1?'\uD83E\uDD48 ':i===2?'\uD83E\uDD49 ':'';
-      var stHtml=m.streak>=3?'<span style="color:#ff6b35;font-weight:700">\uD83D\uDD25'+m.streak+'</span>':'<span style="color:#ccc">'+m.streak+'</span>';
-      var badge=pct===100?'<span class="badge badge-g">\u2B50</span>':pct>=75?'<span class="badge badge-g">'+pct+'%</span>':pct>=50?'<span class="badge badge-y">'+pct+'%</span>':'<span class="badge badge-r">'+pct+'%</span>';
+      var stHtml=x.streak>=3?'<span style="color:#ff6b35;font-weight:700">\uD83D\uDD25'+x.streak+'</span>':'<span style="color:#ccc">'+x.streak+'</span>';
+      var badge=pct>=75?'<span class="badge badge-g">'+pct+'%</span>':pct>=50?'<span class="badge badge-y">'+pct+'%</span>':'<span class="badge badge-r">'+pct+'%</span>';
       var tr=document.createElement('tr');
-      tr.innerHTML='<td class="nm">'+medal+m.name+'</td><td class="c">'+stHtml+'</td>'
-        +'<td class="c">'+badge+'<div class="pct-bar"><div class="pct-fill" style="width:'+pct+'%"></div></div></td>';
+      tr.innerHTML='<td class="nm">'+medal+x.m.display_name+'</td><td class="c">'+stHtml+'</td>'
+        +'<td class="c">'+badge+'<div style="font-size:.6rem;color:#aaa">'+x.on+'/'+x.tot+'</div><div class="pct-bar"><div class="pct-fill" style="width:'+pct+'%"></div></div></td>';
       tbM.appendChild(tr);
     });
     if(!mList.length)tbM.innerHTML='<tr><td colspan="3"><div class="empty">Builds up week by week</div></td></tr>';
@@ -1032,7 +1190,7 @@ function lr(){
 }
 function loadAllComps(){
   return sb.from('qk_completions').select('member_id,khatam_number,completed,completed_at')
-    .gte('khatam_number',kh-52).then(function(r){allComps=r.data||[];});
+    .gte('khatam_number',KH_START).then(function(r){allComps=r.data||[];});
 }
 
 /* REALTIME */
