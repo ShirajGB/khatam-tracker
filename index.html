@@ -756,7 +756,10 @@ function ldnOffset(t){
     .formatToParts(new Date(t)).forEach(function(x){o[x.type]=+x.value;});
   return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-t;
 }
-function dueOf(k){var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START)*7,22,0,0);return new Date(t-ldnOffset(t));}
+/* A missed week is recorded here. Khatams AFTER the missed one get their deadlines pushed back a week, so the group is not late for every khatam from then on. */
+var MISSED_KHATAMS=[410];
+function dueOf(k){var shift=MISSED_KHATAMS.filter(function(m){return k>m;}).length;
+  var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START+shift)*7,22,0,0);return new Date(t-ldnOffset(t));}
 function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
 function schedule(){
   var now=new Date(),by={},rows=[],passed=0,doneCnt=0,missed=0,overdue=[];
@@ -771,7 +774,7 @@ function schedule(){
     if(full){
       doneCnt++;
       late=b.last?(b.last-due.getTime())/864e5:0;
-      st=late<=0?'ontime':late<=7?'late':'missed';
+      st=MISSED_KHATAMS.indexOf(k)>=0?'missed':late<=0?'ontime':late<=7?'late':'missed';
     }else{
       var over=(now-due)/864e5;
       st=over>0?'missed':'open';
