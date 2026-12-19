@@ -350,7 +350,7 @@ td{padding:9px 7px;vertical-align:middle}
     <div class="stat-card"><div class="sv" id="sc-missed">-</div><div class="sl">Missed weeks</div></div>
   </div>
   <table>
-    <thead><tr><th>Khatam</th><th class="c">Due (Wed)</th><th class="c">Result</th></tr></thead>
+    <thead><tr><th>Khatam</th><th class="c">Due (Thu 10pm)</th><th class="c">Result</th></tr></thead>
     <tbody id="tb-ledger"></tbody>
   </table>
   <div class="sec">Recent khatams</div>
@@ -750,13 +750,13 @@ window.showTab=function(tab){
 };
 
 /* SCHEDULE TRACKING (every khatam since the app began) */
-var KH_START=394,FIRST_DUE=[2026,7,26];/* khatam 394 was due Wed 26 Aug 2026; one khatam is due every Wednesday 23:59 after that */
+var KH_START=394,FIRST_DUE=[2026,7,27];/* khatam 394 was due Thu 27 Aug 2026 at 10pm (Wednesday deadline + grace until Thursday 10pm); one khatam is due every Thursday 10pm after that */
 function ldnOffset(t){
   var o={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/London',hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'})
     .formatToParts(new Date(t)).forEach(function(x){o[x.type]=+x.value;});
   return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-t;
 }
-function dueOf(k){var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START)*7,23,59,59);return new Date(t-ldnOffset(t));}
+function dueOf(k){var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START)*7,22,0,0);return new Date(t-ldnOffset(t));}
 function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
 function schedule(){
   var now=new Date(),by={},rows=[],passed=0,doneCnt=0,missed=0,overdue=[];
@@ -774,7 +774,7 @@ function schedule(){
       st=late<=0?'ontime':late<=7?'late':'missed';
     }else{
       var over=(now-due)/864e5;
-      st=over>7?'missed':over>0?'overdue':'open';
+      st=over>0?'missed':'open';
       if(over>0)overdue.push(k);
     }
     if(st==='missed')missed++;
@@ -796,7 +796,7 @@ function renderSchedule(){
   w.innerHTML=h;
 }
 function ledgerRowHtml(r){
-  var lab={ontime:'\u2713 On time',late:'\u23F1 +'+(r.late===null?'':r.late.toFixed(1))+'d late',missed:'\u2717 Missed week'+(r.late===null?'':' (+'+r.late.toFixed(1)+'d)'),overdue:'\u26A0 Overdue',open:'In progress'}[r.st];
+  var lab={ontime:'\u2713 On time',late:'\u23F1 +'+(r.late===null?'':r.late.toFixed(1))+'d late',missed:'\u2717 Missed week'+(r.late===null?' (open)':' (+'+r.late.toFixed(1)+'d)'),overdue:'\u26A0 Overdue',open:'In progress'}[r.st];
   return '<tr><td style="font-weight:600;color:#1b4332">#'+r.k+'</td><td class="c" style="font-size:.76rem;color:#555">'+dueText(r.due)+'</td>'
     +'<td class="c"><span class="led-st led-'+r.st+'">'+lab+'</span></td></tr>';
 }
@@ -851,7 +851,7 @@ function spotShareText(sp){
     t+='\n\u23F0 *Please try to be earlier* \u2014 these siparas keep finishing after the deadline:\n';
     sp.lates.forEach(function(x){t+='\u2022 '+x.m.display_name+' \u2014 late '+x.late+' of last '+x.tot+'\n';});
   }
-  t+='\nDeadline is every Wednesday 11:59pm insha\u2019Allah. JazakAllah Khair \uD83D\uDC9A\n\nSallu alal Habib \uD83C\uDF39\nSallallahu Alayhi Wassalam \uD83C\uDF19';
+  t+='\nPlease finish by Thursday 10pm insha\u2019Allah. JazakAllah Khair \uD83D\uDC9A\n\nSallu alal Habib \uD83C\uDF39\nSallallahu Alayhi Wassalam \uD83C\uDF19';
   return t;
 }
 var lastSpot=null;
