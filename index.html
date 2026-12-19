@@ -225,11 +225,15 @@ td{padding:9px 7px;vertical-align:middle}
 .mw-dots span.mil{outline:2px solid var(--acc);outline-offset:2px}
 
 /* SCHEDULE + SPOTLIGHT */
-.sch{border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+.sch{position:relative;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
 .sch.behind{background:linear-gradient(135deg,#b45309,#e07b39)}
 .sch.ok{background:linear-gradient(135deg,#1b6b45,#2d8a5e)}
-.sch .t{font-weight:800;font-size:.95rem}
-.sch .s{font-size:.72rem;opacity:.93;margin-top:3px;line-height:1.45}
+.sch .t{font-weight:800;font-size:.95rem;padding-right:96px}
+.sch-st{position:absolute;top:-9px;right:10px;transform:rotate(5deg);background:#fff;color:#b45309;font-weight:900;font-size:.66rem;letter-spacing:.3px;text-transform:uppercase;line-height:1.15;text-align:center;padding:6px 10px;border-radius:9px;border:2.5px dashed currentColor;box-shadow:0 3px 8px rgba(0,0,0,.28);animation:stkPulse 2.2s ease-in-out infinite}
+.sch.ok .sch-st{color:#1b6b45}
+.sch-st b{display:block;font-size:1.05rem;margin-bottom:1px}
+@keyframes stkPulse{0%,100%{transform:rotate(5deg) scale(1)}50%{transform:rotate(3deg) scale(1.07)}}
+.sch .s{padding-right:92px;font-size:.72rem;opacity:.93;margin-top:3px;line-height:1.45}
 .spc{background:#fff;border-radius:12px;padding:11px 13px 6px;margin-bottom:9px;border-left:5px solid #ccc;box-shadow:0 1px 5px rgba(0,0,0,.08)}
 .spc.star{border-color:#f9a825;background:linear-gradient(135deg,#fff8d6,#fff 70%)}
 .spc.late{border-color:#e07b39;background:linear-gradient(135deg,#ffeadb,#fff 70%)}
@@ -787,14 +791,14 @@ function schedule(){
 }
 function renderSchedule(){
   var w=document.getElementById('sched-wrap');if(!w||!mb.length)return;
-  var S=schedule(),h;
+  var S=schedule(),h,STK='<div class="sch-st"><b>\uD83D\uDCCB</b>Full<br>record \u203A</div>';
   if(S.behind>0){
     var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+' overdue'+(S.overdue.length===1?' \u2014 due '+dueText(dueOf(S.overdue[0])):''):'';
     h='<div class="sch behind" onclick="showTab(\'history\')"><div class="t">\u26A0\uFE0F '+S.behind+' khatam'+(S.behind>1?'s':'')+' behind schedule</div>'
-      +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+' \u00B7 tap for the full record</div></div>';
+      +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+'</div>'+STK+'</div>';
   }else{
     h='<div class="sch ok" onclick="showTab(\'history\')"><div class="t">\u2705 On schedule</div>'
-      +'<div class="s">'+S.done+' khatams completed, '+S.passed+' due since 23 Aug. Missed weeks so far: '+S.missed+' \u00B7 tap for the full record</div></div>';
+      +'<div class="s">'+S.done+' khatams completed, '+S.passed+' due since 23 Aug. Missed weeks so far: '+S.missed+'</div>'+STK+'</div>';
   }
   w.innerHTML=h;
 }
