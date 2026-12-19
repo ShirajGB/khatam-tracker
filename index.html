@@ -370,7 +370,7 @@ td{padding:9px 7px;vertical-align:middle}
     <div class="stat-card"><div class="sv" id="sc-missed">-</div><div class="sl">Missed weeks</div></div>
   </div>
   <table>
-    <thead><tr><th>Khatam</th><th class="c">Due (Thu 10pm)</th><th class="c">Result</th></tr></thead>
+    <thead><tr><th>Khatam</th><th class="c">Deadline (Wed)</th><th class="c">Result</th></tr></thead>
     <tbody id="tb-ledger"></tbody>
   </table>
   <div class="sec">Recent khatams</div>
@@ -782,8 +782,10 @@ function baseDue(k){var shift=MISSED_KHATAMS.filter(function(m){return k>m;}).le
   var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START+shift)*7,22,0,0);return new Date(t-ldnOffset(t));}
 /* A missed khatam can be given a new (revised) deadline: lateness is judged against it, but the original due date is still what counts towards 'behind schedule'. */
 var REVISED_DUE={410:[2026,11,24,22,0,0]};/* Khatam 410: deadline Wed 23 Dec 11:59pm, with grace - not labelled late until Thu 24 Dec 10pm */
-var REVISED_NOTE={410:'Wed 23 Dec, 11:59pm (grace until Thu 24 Dec, 10pm)'};
 function dueOf(k){var v=REVISED_DUE[k];if(!v)return baseDue(k);var t=Date.UTC(v[0],v[1],v[2],v[3],v[4],v[5]);return new Date(t-ldnOffset(t));}
+/* GENERAL RULE: every khatam's deadline is Wednesday 11:59pm; members get grace until Thursday 10pm before they are labelled late (due = Thursday 10pm). */
+function wedOf(d){return new Date(d.getTime()-24*36e5);}
+function deadlineNote(k){var d=dueOf(k);return dueText(wedOf(d))+', 11:59pm (grace until '+dueText(d)+', 10pm)';}
 function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
 function schedule(){
   var now=new Date(),by={},rows=[],passed=0,doneCnt=0,missed=0,overdue=[];
@@ -813,7 +815,7 @@ function renderSchedule(){
   var w=document.getElementById('sched-wrap');if(!w||!mb.length)return;
   var S=schedule(),h,STK='<div class="sch-st"><b>\uD83D\uDCCB</b>Full<br>record \u203A</div>';
   if(S.behind>0){
-    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+(S.overdue.length===1?' still to finish \u2014 new deadline '+(REVISED_NOTE[S.overdue[0]]||dueText(dueOf(S.overdue[0]))):' still to finish'):'';
+    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+(S.overdue.length===1?' still to finish \u2014 new deadline '+deadlineNote(S.overdue[0]):' still to finish'):'';
     h='<div class="sch behind" onclick="showTab(\'history\')"><div class="t">\u26A0\uFE0F '+S.behind+' khatam'+(S.behind>1?'s':'')+' behind schedule</div>'
       +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+'</div>'+STK+'</div>';
   }else{
@@ -824,7 +826,7 @@ function renderSchedule(){
 }
 function ledgerRowHtml(r){
   var lab={ontime:'\u2713 On time',late:'\u23F1 +'+(r.late===null?'':r.late.toFixed(1))+'d late',missed:'\u2717 Missed week'+(r.late===null?' (open)':' (+'+r.late.toFixed(1)+'d)'),overdue:'\u26A0 Overdue',open:'In progress'}[r.st];
-  return '<tr><td style="font-weight:600;color:#1b4332">#'+r.k+'</td><td class="c" style="font-size:.76rem;color:#555">'+dueText(r.due)+'</td>'
+  return '<tr><td style="font-weight:600;color:#1b4332">#'+r.k+'</td><td class="c" style="font-size:.76rem;color:#555">'+dueText(wedOf(r.due))+'<div style="font-size:.58rem;color:#aaa">grace to Thu 10pm</div></td>'
     +'<td class="c"><span class="led-st led-'+r.st+'">'+lab+'</span></td></tr>';
 }
 function renderLedger(){
@@ -879,7 +881,7 @@ function spotShareText(sp){
     t+='\n\u23F0 *Please try to be earlier* \u2014 these siparas keep finishing after the deadline:\n';
     sp.lates.forEach(function(x){t+='\u2022 '+x.m.display_name+' \u2014 late '+x.late+' of last '+x.tot+'\n';});
   }
-  t+='\nPlease finish by Thursday 10pm insha\u2019Allah. JazakAllah Khair \uD83D\uDC9A\n\nSallu alal Habib \uD83C\uDF39\nSallallahu Alayhi Wassalam \uD83C\uDF19';
+  t+='\nDeadline is Wednesday 11:59pm, with grace until Thursday 10pm insha\u2019Allah. JazakAllah Khair \uD83D\uDC9A\n\nSallu alal Habib \uD83C\uDF39\nSallallahu Alayhi Wassalam \uD83C\uDF19';
   return t;
 }
 var lastSpot=null;
