@@ -264,6 +264,14 @@ td{padding:9px 7px;vertical-align:middle}
 .spc.star .sp-tx .m{display:block;text-align:left;color:#ffe9a8;font-size:.7rem;margin-top:1px}
 .spc.star .sp-tx .ap{display:block;color:#c9efd9;font-size:.66rem;font-style:italic;margin-top:2px}
 .spc.star .sp-foot{text-align:center;color:#ffe08a;font-size:.74rem;font-weight:700;padding:4px 0 8px;position:relative}
+
+/* KHATAM COMPLETED CARD */
+.dn{border-radius:14px;padding:14px;margin-bottom:10px;color:#fff;text-align:center;background:linear-gradient(135deg,#0f3d29,#1b6b45 55%,#2d8a5e);box-shadow:0 0 0 2.5px #f9c846,0 6px 18px rgba(15,61,41,.4);animation:dnGlow 2.6s ease-in-out infinite}
+@keyframes dnGlow{0%,100%{box-shadow:0 0 0 2.5px #f9c846,0 6px 18px rgba(15,61,41,.4)}50%{box-shadow:0 0 0 2.5px #ffe08a,0 0 22px rgba(249,200,70,.8)}}
+.dn .t{font-size:1.05rem;font-weight:900;color:#ffe08a}
+.dn .s{font-size:.76rem;opacity:.95;margin:4px 0 10px;line-height:1.45}
+.dn button{display:block;width:100%;border:0;border-radius:10px;padding:11px;font-weight:800;font-size:.85rem;cursor:pointer;margin-top:6px}
+.dn .dn-wa{background:#25d366;color:#fff}.dn .dn-ok{background:rgba(255,255,255,.18);color:#fff;font-weight:600;font-size:.75rem;padding:8px}
 </style>
 </head>
 <body>
@@ -336,6 +344,7 @@ td{padding:9px 7px;vertical-align:middle}
 <div class="feed" id="feed"><div class="feed-dot"></div><div id="feed-text"></div></div>
 
 <div class="panel on" id="p-week">
+  <div id="done-wrap"></div>
   <div id="sched-wrap"></div>
   <div id="spot-wrap"></div>
   <table>
@@ -908,10 +917,36 @@ function renderSpot(){
   w.innerHTML=h;
 }
 
+/* KHATAM COMPLETED -> thawaab message */
+var doneMs=[];
+function loadDone(){
+  return sb.from('qk_khatam_done').select('khatam_number,completed_at,message_sent_at').is('message_sent_at',null).order('khatam_number').then(function(r){doneMs=r.data||[];});
+}
+function thawaabText(n){
+  return 'Masha Allah the thawaab of Quran Khaani #'+n+' and countless Yaseen sharif has been conveyed to our loved ones.\n\nMay Allah swt accept our praying and duas\n\nSallu alal Habib \uD83C\uDF39\nSallallahu alayhi wa sallam \uD83C\uDF19';
+}
+window.sendThawaab=function(n){window.open('https://wa.me/?text='+encodeURIComponent(thawaabText(n)),'_blank');};
+window.markThawaabSent=function(n){
+  sb.from('qk_khatam_done').update({message_sent_at:new Date().toISOString()}).eq('khatam_number',n).then(function(r){
+    if(r.error){toast('Error \u2014 try again');return;}
+    doneMs=doneMs.filter(function(x){return x.khatam_number!==n;});renderDone();toast('\u2713 Marked as sent');
+  });
+};
+function renderDone(){
+  var w=document.getElementById('done-wrap');if(!w)return;
+  w.innerHTML=doneMs.map(function(d){
+    var n=d.khatam_number;
+    return '<div class="dn"><div class="t">\uD83C\uDF89 Khatam #'+n+' completed! \uD83C\uDF89</div>'
+      +'<div class="s">All 30 siparas are done, MashaAllah. The app has moved on to Khatam '+(n+1)+' automatically.<br>Send the thawaab message to the group:</div>'
+      +'<button class="dn-wa" onclick="sendThawaab('+n+')">\uD83D\uDCE4 Send thawaab message on WhatsApp</button>'
+      +'<button class="dn-ok" onclick="markThawaabSent('+n+')">\u2713 I\u2019ve sent it \u2014 hide this</button></div>';
+  }).join('');
+}
+
 /* WEEK TAB */
 function renderWeek(){
   updateHeader();
-  renderSchedule();renderSpot();
+  renderDone();renderSchedule();renderSpot();
   var tb=document.getElementById('tb-week');
   if(!mb.length){tb.innerHTML='<tr><td colspan="4"><div class="ld-msg">Loading...</div></td></tr>';return;}
   tb.innerHTML='';
@@ -1245,9 +1280,10 @@ function subscribe(){
     .on('postgres_changes',{event:'UPDATE',schema:'public',table:'qk_config'},function(p){
       if(!p.new||p.new.khatam_number===kh)return;
       kh=p.new.khatam_number;cp={};rm={};
-      Promise.all([lc(),lr(),loadAllComps()]).then(function(){renderWeek();if(activeTab==='chase')renderChase();});
+      Promise.all([lc(),lr(),loadAllComps(),loadDone()]).then(function(){renderWeek();if(activeTab==='chase')renderChase();});
       toast('Khatam updated to '+kh);
     })
+    .on('postgres_changes',{event:'*',schema:'public',table:'qk_khatam_done'},function(){loadDone().then(renderDone);})
     .subscribe();
 }
 
@@ -1260,7 +1296,7 @@ sb.from('qk_config').select('khatam_number').eq('id',1).single().then(function(r
   return sb.from('qk_members').select('*').order('position');
 }).then(function(r){
   if(r.data)mb=r.data;
-  return Promise.all([lc(),lr(),loadAllComps()]);
+  return Promise.all([lc(),lr(),loadAllComps(),loadDone()]);
 }).then(function(){renderWeek();subscribe();});
 
 }());
