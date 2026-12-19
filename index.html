@@ -781,7 +781,8 @@ var MISSED_KHATAMS=[410];
 function baseDue(k){var shift=MISSED_KHATAMS.filter(function(m){return k>m;}).length;
   var t=Date.UTC(FIRST_DUE[0],FIRST_DUE[1],FIRST_DUE[2]+(k-KH_START+shift)*7,22,0,0);return new Date(t-ldnOffset(t));}
 /* A missed khatam can be given a new (revised) deadline: lateness is judged against it, but the original due date is still what counts towards 'behind schedule'. */
-var REVISED_DUE={410:[2026,11,23,23,59,59]};/* Khatam 410: now due Wed 23 Dec 2026, 11:59pm */
+var REVISED_DUE={410:[2026,11,24,22,0,0]};/* Khatam 410: deadline Wed 23 Dec 11:59pm, with grace - not labelled late until Thu 24 Dec 10pm */
+var REVISED_NOTE={410:'Wed 23 Dec, 11:59pm (grace until Thu 24 Dec, 10pm)'};
 function dueOf(k){var v=REVISED_DUE[k];if(!v)return baseDue(k);var t=Date.UTC(v[0],v[1],v[2],v[3],v[4],v[5]);return new Date(t-ldnOffset(t));}
 function dueText(d){return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'Europe/London'});}
 function schedule(){
@@ -812,7 +813,7 @@ function renderSchedule(){
   var w=document.getElementById('sched-wrap');if(!w||!mb.length)return;
   var S=schedule(),h,STK='<div class="sch-st"><b>\uD83D\uDCCB</b>Full<br>record \u203A</div>';
   if(S.behind>0){
-    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+(S.overdue.length===1?' still to finish \u2014 new deadline '+dueText(dueOf(S.overdue[0])):' still to finish'):'';
+    var od=S.overdue.length?'Khatam '+S.overdue.join(', ')+(S.overdue.length===1?' still to finish \u2014 new deadline '+(REVISED_NOTE[S.overdue[0]]||dueText(dueOf(S.overdue[0]))):' still to finish'):'';
     h='<div class="sch behind" onclick="showTab(\'history\')"><div class="t">\u26A0\uFE0F '+S.behind+' khatam'+(S.behind>1?'s':'')+' behind schedule</div>'
       +'<div class="s">'+S.done+' completed vs '+S.passed+' due since 23 Aug. '+od+'.<br>Missed weeks so far: '+S.missed+'</div>'+STK+'</div>';
   }else{
